@@ -11,7 +11,7 @@ HERE = pathlib.Path(__file__).parent
 LEGAL = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "JeuxDeSociete/JeuxDeSociete/Legal"
 CONTACT = "contact.rvgstudio@gmail.com"
 
-def page(title, body, root="../", description=""):
+def page(title, body, root="", description=""):
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -23,7 +23,7 @@ def page(title, body, root="../", description=""):
 </head>
 <body>
 <main>
-<header class="top"><a class="brand" href="{root}">RVG Studio<span class="dot">.</span></a></header>
+<header class="top"><a class="brand" href="{root or './'}">RVG Studio<span class="dot">.</span></a></header>
 {body}
 <footer>RVG Studio · <a href="mailto:{CONTACT}">{CONTACT}</a></footer>
 </main>
@@ -62,8 +62,8 @@ def markdown(md):
 
 def legal(name, title):
     md = (LEGAL / f"{name}.md").read_text(encoding="utf-8")
-    body = '<p class="muted"><a href="./">← La Tablée</a></p>\n' + markdown(md)
-    (HERE / "latablee" / f"{name}.html").write_text(
+    body = '<p class="muted"><a href="latablee.html">← La Tablée</a></p>\n' + markdown(md)
+    (HERE / f"latablee-{name}.html").write_text(
         page(f"{title} — La Tablée", body, description=f"{title} de l'application La Tablée."), encoding="utf-8")
 
 legal("confidentialite", "Politique de confidentialité")
