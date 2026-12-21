@@ -1,0 +1,35 @@
+/* RVG Studio — même palette que La Tablée : crème, encre et corail. */
+:root {
+  --bg: #FBF7F0; --card: #FFFFFF; --ink: #1F2A44; --muted: #5A6478;
+  --primary: #E8643B; --sand: #EFE7DA;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14161B; --card: #1F222A; --ink: #E9E3D6; --muted: #A3A9B6;
+          --primary: #F07A52; --sand: #2C2F38; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 720px; margin: 0 auto; padding: 32px 22px 48px; }
+h1, h2, h3, .brand { font-family: ui-serif, "New York", Georgia, serif; line-height: 1.25; }
+h1 { font-size: 2rem; margin: .3em 0 .2em; }
+h2 { font-size: 1.25rem; margin: 1.8em 0 .4em; }
+a { color: var(--primary); }
+.muted { color: var(--muted); }
+header.top { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+header.top a { text-decoration: none; color: var(--ink); font-weight: 600; }
+.brand .dot { color: var(--primary); }
+.card { background: var(--card); border: 1px solid var(--sand); border-radius: 18px; padding: 20px 22px; margin: 16px 0; }
+.app { display: flex; gap: 18px; align-items: center; text-decoration: none; color: inherit; }
+.app img, .hero img { width: 84px; height: 84px; border-radius: 20px; }
+.hero { text-align: center; margin: 10px 0 24px; }
+.hero img { width: 112px; height: 112px; border-radius: 26px; }
+ul { padding-left: 1.2em; }
+li::marker { color: var(--primary); }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.links a { padding: 8px 14px; border-radius: 999px; background: var(--sand); text-decoration: none; color: var(--ink); font-size: .95rem; }
+footer { margin-top: 48px; font-size: .9rem; color: var(--muted); text-align: center; }
