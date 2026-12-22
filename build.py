@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fabrique le site de RVG Studio.
 
-Les pages légales de La Tablée sont produites à partir des mêmes fichiers
+Les pages légales de Tire une chaise sont produites à partir des mêmes fichiers
 que l'app (JeuxDeSociete/Legal/*.md) : on modifie le texte à un seul endroit,
 puis on relance :  python3 build.py
 """
@@ -62,9 +62,9 @@ def markdown(md):
 
 def legal(name, title):
     md = (LEGAL / f"{name}.md").read_text(encoding="utf-8")
-    body = '<p class="muted"><a href="latablee.html">← La Tablée</a></p>\n' + markdown(md)
-    (HERE / f"latablee-{name}.html").write_text(
-        page(f"{title} — La Tablée", body, description=f"{title} de l'application La Tablée."), encoding="utf-8")
+    body = '<p class="muted"><a href="tireunechaise.html">← Tire une chaise</a></p>\n' + markdown(md)
+    (HERE / f"tireunechaise-{name}.html").write_text(
+        page(f"{title} — Tire une chaise", body, description=f"{title} de l'application Tire une chaise."), encoding="utf-8")
 
 legal("confidentialite", "Politique de confidentialité")
 legal("conditions", "Conditions d'utilisation")
