@@ -114,3 +114,4 @@ dialog .in { padding:8px 18px calc(22px + env(safe-area-inset-bottom)); }
 @keyframes fade { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-delay:0s !important; } #opening { animation-delay:.4s !important; } }
 .right { text-align:right; }
+.seg { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; }

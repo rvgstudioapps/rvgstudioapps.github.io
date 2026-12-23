@@ -294,6 +294,7 @@ function render() {
     case "ludotheque": return libraryScreen(id);
     case "bloques": return blockedScreen(id);
     case "activite": return activityScreen();
+    case "moderation": return S.status.is_admin ? moderationScreen(id) : go("/profil");
     case "creer": return eventForm(null);
     case "modifier": return withEvent(b, id, (e) => e.status === "host" ? eventForm(e) : go("/soiree/" + b));
     case "soiree": return withEvent(b, id, (e) => detailScreen(e, id));
@@ -847,12 +848,16 @@ function profileScreen() {
     if (!await confirmBox("Supprimer ton compte ?", "Ton profil, ta photo, tes soirées (les participants seront prévenus de leur annulation), tes messages et tes participations seront effacés, sur le site comme dans l'app. C'est irréversible.", [["Supprimer définitivement", true]])) return;
     run(null, async () => { if (p.photo_path) await sb.storage.from("avatars").remove([p.photo_path]).catch(() => {}); await rpc("delete_my_account"); await signOut(); });
   };
+  // Réservé aux administrateurs ; la base refuse de toute façon ces demandes aux autres comptes.
+  const waiting = h("span", { class: "count", hidden: true });
+  if (S.status.is_admin) rpc("admin_reports", { p_open: true }).then((l) => { waiting.textContent = l.length; waiting.hidden = !l.length; }).catch(() => {});
   screen(topBar("Profil"), h("main", { class: "page stack l" },
     h("div", { class: "row" }, avatar(p.first_name, p.photo_path, 68), h("div", { class: "grow" }, h("h2", null, `${publicName(p)}, ${age(p.birth_date)} ans`), h("div", { class: "small muted", style: "overflow-wrap:anywhere" }, S.user.email))),
     h("p", { class: "small muted" }, "Ton e-mail, ton nom de famille et ta date de naissance ne sont jamais montrés aux autres joueurs."),
     h("div", { class: "card list" }, it("share", "Inviter un ami (lien et QR code)", shareApp)),
     h("div", { class: "card list" }, it("edit", "Modifier mon profil", "#/profil/modifier"), it("eye", "Voir ma fiche comme les autres", () => playerSheet(S.user.id, publicName(p))), it("books", "Ma ludothèque", "#/ludotheque")),
     section("Sécurité", h("div", { class: "card list" }, it("hand", "Joueurs bloqués", "#/bloques"), it("shield", "Conseils de sécurité", () => tipsSheet()))),
+    S.status.is_admin && section("Administration", h("div", { class: "card list" }, it("flag", ["Modération ", waiting], "#/moderation")), h("p", { class: "small muted" }, "Visible seulement par les administrateurs. Traite les signalements en moins de 24 heures.")),
     section("À propos", h("div", { class: "card list" }, it("doc", "Conditions d'utilisation", "tireunechaise-conditions.html"), it("lock", "Confidentialité", "tireunechaise-confidentialite.html"), it("doc", "Aide", "tireunechaise.html")),
       h("p", { class: "small muted" }, "Gratuit pendant la période de test. Une idée, un défaut ? ", h("a", { href: "mailto:" + CONTACT }, CONTACT))),
     h("div", { class: "card list" }, it("out", "Se déconnecter", async () => { if (await confirmBox("Se déconnecter ?", null, [["Se déconnecter", true]])) signOut(); }), it("trash", "Supprimer mon compte", del, "danger"))), tabs("me"));
@@ -939,6 +944,39 @@ async function blockedScreen(id) {
     if (id !== drawn) return;
     fill(box, list.length ? h("div", { class: "card list" }, list.map((b) => h("div", { class: "item" }, h("span", { class: "grow" }, b.blocked?.display_name || "Joueur"), btn("Débloquer", (e) => run(e.currentTarget, async () => { await q(sb.from("user_blocks").delete().eq("blocker_id", S.user.id).eq("blocked_id", b.blocked_id)); await changed(); }))))) : empty("Personne", "Un joueur bloqué ne voit plus tes soirées ni tes messages, et tu ne vois plus les siens."));
   } catch { fill(box, h("p", null, NETWORK)); }
+}
+
+// ───────────────────────── Modération (administrateurs) ─────────────────────────
+function moderationScreen(id) {
+  let tab = "open", asked = 0;
+  const seg = h("div", { class: "seg" }), box = h("div", { class: "stack" });
+  const when = (t) => { const d = new Date(t); return `${F.dm.format(d)} à ${time(d)}`; };
+  const act = (b, action) => run(b, async () => { await action(); await load(); }, "L'action n'a pas abouti. " + NETWORK);
+  const suspend = (x) => sheet(`Suspendre ${x.reported_name || "ce compte"} ?`, (close) => {
+    const reason = h("input", { maxLength: 300, value: REASONS[x.reason] || "" });
+    const b = btn("Suspendre le compte", async () => { if (await run(b, () => rpc("admin_suspend", { p_user_id: x.reported_user_id, p_reason: reason.value.trim() }), "L'action n'a pas abouti. " + NETWORK)) { close(); await load(); refresh(); } }, "red wide", "hand");
+    return [h("p", null, "La personne ne pourra plus se connecter. Ses soirées à venir seront annulées et leurs joueurs prévenus."), h("label", { class: "f" }, "Motif (montré à la personne)", reason), b, btn("Retour", close, "wide")];
+  });
+  const report = (x) => h("article", { class: "card stack s" },
+    h("div", null, h("h3", null, REASONS[x.reason] || REASONS.other), h("div", { class: "tiny muted" }, `${when(x.created_at)} · par ${x.reporter_name || "Compte supprimé"}`)),
+    x.reported_name && h("div", { class: "row wrap", style: "gap:6px" }, h("strong", null, `Visé : ${x.reported_name}`), x.reports_against > 1 && h("span", { class: "badge warning" }, `${x.reports_against} signalements`), x.reported_suspended && h("span", { class: "badge muted" }, "Suspendu")),
+    x.event_title && h("p", { class: "small" }, icon("cal"), " ", x.event_title), x.message_body && h("p", { class: "pre" }, h("em", null, `« ${x.message_body} »`)), x.details && h("p", { class: "small pre" }, x.details),
+    h("div", { class: "row wrap" }, x.reported_user_id && btn("Fiche", () => playerSheet(x.reported_user_id, x.reported_name || "Joueur")),
+      tab === "open" ? [btn("Classer", (e) => act(e.currentTarget, () => rpc("admin_set_report_status", { p_report_id: x.id, p_status: "closed" }))), x.reported_user_id && !x.reported_suspended && btn("Suspendre", () => suspend(x), "red")]
+        : btn("Rouvrir", (e) => act(e.currentTarget, () => rpc("admin_set_report_status", { p_report_id: x.id, p_status: "open" })))));
+  const suspended = (x) => h("article", { class: "card stack s" }, h("h3", null, x.display_name), h("p", { class: "small" }, x.reason), h("p", { class: "tiny muted" }, `Depuis le ${when(x.suspended_at)}`),
+    h("div", null, btn("Rétablir le compte", async (e) => { const b = e.currentTarget; if (await confirmBox(`Rétablir ${x.display_name} ?`, "La personne pourra de nouveau se connecter. Ses soirées annulées ne reviennent pas.", [["Rétablir", true, "main"]])) act(b, () => rpc("admin_unsuspend", { p_user_id: x.user_id })); })));
+  async function load() {
+    const n = ++asked;
+    fill(seg, [["open", "À traiter"], ["done", "Traités"], ["off", "Suspendus"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(tab === v), onclick: () => { tab = v; fill(box, spinner()); load(); } }, t)));
+    try {
+      const list = await (tab === "off" ? rpc("admin_suspensions") : rpc("admin_reports", { p_open: tab === "open" }));
+      if (id !== drawn || n !== asked) return;
+      fill(box, list.length ? list.map(tab === "off" ? suspended : report) : empty(...{ open: ["Aucun signalement à traiter", "Tout est calme autour des tables."], done: ["Aucun signalement traité"], off: ["Aucun compte suspendu"] }[tab]));
+    } catch { if (id === drawn && n === asked) fill(box, h("p", { class: "muted" }, "Impossible de charger. " + NETWORK), h("div", null, btn("Réessayer", load, "main"))); }
+  }
+  screen(topBar("Modération", { left: backTo("/profil") }), h("main", { class: "page stack" }, seg, box), tabs("me"));
+  fill(box, spinner()); load();
 }
 
 // ───────────────────────── Démarrage ─────────────────────────
